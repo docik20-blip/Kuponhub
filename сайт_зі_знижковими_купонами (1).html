@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title id="page-title">CouponHub — знижки, промокоди та купони</title>
+  <meta name="description" id="page-description" content="CouponHub — актуальні купони, промокоди та реферальні посилання. Заощаджуй до 70% на популярних магазинах щодня!">
+  <meta name="keywords" id="page-keywords" content="купон, промокод, знижка, реферальне посилання, Rozetka, AliExpress, Amazon">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://yourwebsite.com/">
+  <meta property="og:title" content="CouponHub — знижки та купони">
+  <meta property="og:description" content="Заощаджуй до 70% з актуальними купонами та промокодами.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://yourwebsite.com/">
+  <meta property="og:image" content="https://yourwebsite.com/og-image.jpg">
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+  <style>
+    :root{--primary:#ff6b00;--dark:#1f2937;--gray:#6b7280;--bg:#f9fafb;}
+    *{box-sizing:border-box;font-family:Inter,Arial,sans-serif}
+    body{margin:0;background:var(--bg);color:var(--dark)}
+    header{background:#fff;border-bottom:1px solid #e5e7eb}
+    .nav{max-width:1200px;margin:auto;padding:16px;display:flex;justify-content:space-between;align-items:center}
+    .logo{font-size:22px;font-weight:800;color:var(--primary)}
+    .nav span{color:var(--gray)}
+    .hero{max-width:1200px;margin:40px auto;padding:0 16px;display:grid;grid-template-columns:2fr 1fr;gap:30px}
+    .hero-card{background:linear-gradient(135deg,#ff6b00,#ff9a00);color:#fff;border-radius:24px;padding:32px}
+    .hero-card h1{margin:0 0 10px;font-size:36px}
+    .hero-card p{opacity:.9}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+    .stat{background:#fff;border-radius:20px;padding:20px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.08)}
+    .stat b{font-size:26px;color:var(--primary)}
+    .container{max-width:1200px;margin:auto;padding:16px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:24px}
+    .card{background:#fff;border-radius:24px;padding:24px;box-shadow:0 10px 30px rgba(0,0,0,.08);display:flex;flex-direction:column}
+    .card h3{margin:0 0 6px}
+    .discount{font-size:32px;font-weight:800;color:var(--primary)}
+    .code{background:#f3f4f6;border-radius:12px;padding:10px;margin:12px 0;text-align:center;font-weight:700;letter-spacing:1px}
+    .actions{margin-top:auto;display:flex;gap:10px}
+    .btn{flex:1;border:none;border-radius:14px;padding:12px;font-weight:700;cursor:pointer}
+    .btn-copy{background:#111827;color:#fff}
+    .btn-go{background:var(--primary);color:#fff}
+    .btn:hover{opacity:.9}
+    #admin{display:none;margin:40px auto;max-width:500px;background:#fff;border-radius:24px;padding:24px;box-shadow:0 10px 30px rgba(0,0,0,.08)}
+    input{width:100%;padding:12px;margin:6px 0;border-radius:12px;border:1px solid #e5e7eb}
+    footer{text-align:center;padding:40px;color:var(--gray)}
+    table{width:100%;border-collapse:collapse;margin-top:20px}
+    th,td{border:1px solid #e5e7eb;padding:12px;text-align:left;border-radius:12px}
+    th{background:#f3f4f6}
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="nav">
+    <div class="logo">CouponHub</div>
+    <span>Кращі знижки щодня</span>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-card">
+    <h1>Економ до 70% 💸</h1>
+    <p>Актуальні купони, промокоди та реферальні посилання</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="count">0</b><br>Купонів</div>
+    <div class="stat"><b>100%</b><br>Безкоштовно</div>
+    <div class="stat"><b>24/7</b><br>Оновлення</div>
+  </div>
+</section>
+
+<div class="container">
+  <h2>ТОП купони 🔥</h2>
+  <div class="grid" id="coupons"></div>
+
+  <div id="admin">
+    <h2>Адмін-панель</h2>
+    <input id="shop" placeholder="Магазин">
+    <input id="discount" placeholder="Знижка">
+    <input id="code" placeholder="Купон">
+    <input id="link" placeholder="Реферальне посилання">
+    <button class="btn btn-go" onclick="addCoupon()">Додати купон</button>
+
+    <h3>Аналітика доходу / кліків</h3>
+    <table>
+      <thead><tr><th>Магазин</th><th>Купон</th><th>Кліки</th></tr></thead>
+      <tbody id="analytics"></tbody>
+    </table>
+  </div>
+</div>
+
+<footer>© 2026 CouponHub</footer>
+
+<script>
+  const firebaseConfig = {
+    apiKey: "API_KEY",
+    authDomain: "PROJECT.firebaseapp.com",
+    databaseURL: "https://PROJECT.firebaseio.com",
+    projectId: "PROJECT",
+  };
+  firebase.initializeApp(firebaseConfig);
+  const ref = firebase.database().ref('coupons');
+
+  let isAdmin = false;
+  if(prompt('Пароль адміна')==='admin123'){
+    document.getElementById('admin').style.display='block';
+    isAdmin=true;
+  }
+
+  function addCoupon(){
+    const newRef = ref.push({shop:shop.value,discount:discount.value,code:code.value,link:link.value,clicks:0});
+    const slug = `${shop.value}-${code.value}`.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+    newRef.update({slug});
+  }
+
+  function countClick(key){
+    ref.child(key).transaction(c=>{if(c){c.clicks=(c.clicks||0)+1;} return c;});
+  }
+
+  function updateSEO(shop, code, discount){
+    document.getElementById('page-title').innerText = `${shop} — Купон ${code} ${discount} | CouponHub`;
+    document.getElementById('page-description').content = `Заощаджуй ${discount} на ${shop} з купоном ${code}. Актуальні промокоди та реферальні посилання на CouponHub.`;
+    document.getElementById('page-keywords').content = `${shop}, купон, промокод, ${discount}, реферальне посилання`;
+    const slug = `${shop}-${code}`.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+    history.replaceState({}, '', `/${slug}`);
+  }
+
+  // Оновлення sitemap через Cloud Function на Firebase
+  ref.on('value',snap=>{
+    let couponsArr = [];
+    let i=0;
+    coupons.innerHTML='';
+    let analyticsHTML='';
+
+    snap.forEach(item=>{
+      const c = item.val();
+      c.key = item.key;
+      couponsArr.push(c);
+      i++;
+
+      coupons.innerHTML += `
+      <div class="card" data-shop="${c.shop}" data-code="${c.code}">
+        <h3>${c.shop}</h3>
+        <div class="discount">${c.discount}</div>
+        <div class="code">${c.code}</div>
+        <small>👆 Переходів: ${c.clicks||0}</small>
+        <div class="actions">
+          <button class="btn btn-copy" onclick="navigator.clipboard.writeText('${c.code}')">Копіювати</button>
+          <a class="btn btn-go" href="${c.link}" target="_blank" onclick="countClick('${c.key}'); updateSEO('${c.shop}','${c.code}','${c.discount}')">В магазин</a>
+        </div>
+      </div>`;
+
+      if(isAdmin){
+        analyticsHTML += `<tr><td>${c.shop}</td><td>${c.code}</td><td>${c.clicks||0}</td></tr>`;
+      }
+    });
+
+    count.innerText = i;
+    if(isAdmin) document.getElementById('analytics').innerHTML = analyticsHTML;
+  });
+</script>
+
+</body>
+</html>
